@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CallACrew Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .admin-wrap { max-width: 1100px; margin: 2rem auto; padding: 0 1.25rem 3rem; }
+    .admin-card { background: var(--surface-card); border: 1px solid var(--border); border-radius: 20px; padding: 1.5rem; box-shadow: var(--shadow); margin-bottom: 1.25rem; }
+    .admin-card h1, .admin-card h2 { font-family: "Fraunces", Georgia, serif; margin: 0 0 0.35rem; }
+    .admin-card h1 { font-size: 1.8rem; }
+    .admin-card h2 { font-size: 1.25rem; }
+    .admin-form { display: grid; gap: 0.75rem; margin-top: 1rem; }
+    .admin-form label { font-size: 0.84rem; font-weight: 600; color: var(--muted); }
+    .admin-form input, .admin-form select, .admin-form textarea {
+      width: 100%; padding: 0.8rem 0.9rem; border: 1px solid var(--border); background: var(--surface);
+      color: var(--ink); border-radius: 12px; font: inherit;
+    }
+    .admin-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .admin-row { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+    .admin-muted { color: var(--muted); font-size: 0.9rem; }
+    .admin-status { margin-top: 0.75rem; font-size: 0.9rem; font-weight: 600; color: var(--brand); min-height: 1.2em; }
+    .admin-list { display: grid; gap: 0.75rem; margin-top: 1rem; }
+    .admin-item { border: 1px solid var(--border); border-radius: 14px; padding: 0.9rem 1rem; background: var(--surface-soft); }
+    .admin-item-top { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
+    .admin-item h3 { margin: 0; font-size: 1rem; }
+    .admin-meta { color: var(--muted); font-size: 0.84rem; margin-top: 0.25rem; line-height: 1.5; }
+    .admin-badge { display: inline-block; padding: 0.25rem 0.6rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: 0.72rem; font-weight: 700; color: var(--brand); }
+    .admin-badge.new { color: #f3c66c; }
+    .admin-badge.contacted { color: #7dd3fc; }
+    .admin-badge.closed { color: #7ee0b3; }
+    .admin-hidden { display: none !important; }
+    .admin-top { display: flex; justify-content: space-between; gap: 1rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
+    .admin-link { color: var(--brand); font-weight: 600; text-decoration: none; }
+    .admin-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .btn-small { padding: 0.45rem 0.75rem; font-size: 0.78rem; border-radius: 10px; }
+    .admin-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin-top: 1rem; }
+    .stat { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 14px; padding: 0.9rem; }
+    .stat strong { display: block; font-size: 1.3rem; color: var(--ink); }
+    .stat span { color: var(--muted); font-size: 0.8rem; }
+    .edit-banner { background: rgba(223,176,82,0.1); border: 1px solid rgba(223,176,82,0.35); color: var(--ink); padding: 0.7rem 0.9rem; border-radius: 12px; margin-top: 0.75rem; font-size: 0.88rem; }
+    .inline-select { padding: 0.45rem 0.6rem; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.8rem; }
+    @media (max-width: 800px) { .admin-stats { grid-template-columns: repeat(2, 1fr); } .admin-grid-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 680px) { .admin-wrap { padding: 0 0.9rem 2rem; margin-top: 1rem; } .admin-card { padding: 1.1rem; } .admin-stats { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="bg-canvas" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <main class="admin-wrap">
+    <div class="admin-top">
+      <div><a class="admin-link" href="index.html">&larr; Back to CallACrew</a></div>
+      <div class="admin-row">
+        <span id="adminUserLabel" class="admin-muted">Not logged in</span>
+        <button id="adminLogoutBtn" class="btn-ghost admin-hidden" type="button">Log Out</button>
+      </div>
+    </div>
+
+    <!-- Login -->
+    <section id="adminLoginCard" class="admin-card">
+      <span class="tag">Director Access</span>
+      <h1>CallACrew Admin</h1>
+      <p class="admin-muted">Director-only page. Manage contractors, leads, and listing details directly.</p>
+
+      <form id="adminLoginForm" class="admin-form" autocomplete="off">
+        <div>
+          <label for="adminUsername">Username</label>
+          <input id="adminUsername" name="username" type="text" placeholder="Enter admin username" required />
+        </div>
+        <div>
+          <label for="adminPassword">Password</label>
+          <input id="adminPassword" name="password" type="password" placeholder="Enter admin password" required />
+        </div>
+        <button id="adminLoginBtn" type="submit" class="btn-primary">Log In as Director</button>
+      </form>
+      <p id="adminLoginStatus" class="admin-status" aria-live="polite"></p>
+    </section>
+
+    <!-- Dashboard -->
+    <section id="adminDashboard" class="admin-hidden">
+      <div class="admin-card">
+        <div class="admin-top" style="margin-bottom:0;">
+          <div>
+            <span class="tag">Admin Dashboard</span>
+            <h2>Overview</h2>
+            <p class="admin-muted">Manage the full CallACrew directory and customer requests from here.</p>
+          </div>
+          <button id="refreshAllBtn" type="button" class="btn-secondary">Refresh All</button>
+        </div>
+        <div class="admin-stats">
+          <div class="stat"><strong id="statContractors">0</strong><span>Contractors</span></div>
+          <div class="stat"><strong id="statRequests">0</strong><span>Total Requests</span></div>
+          <div class="stat"><strong id="statNew">0</strong><span>New Requests</span></div>
+          <div class="stat"><strong id="statClosed">0</strong><span>Closed Requests</span></div>
+        </div>
+      </div>
+
+      <div class="admin-card">
+        <div class="admin-top" style="margin-bottom:0;">
+          <div>
+            <h2 id="formTitle">Publish Contractor</h2>
+            <p class="admin-muted" id="formSubtitle">Add a new verified contractor to the public directory.</p>
+          </div>
+          <button id="cancelEditBtn" type="button" class="btn-ghost admin-hidden">Cancel Edit</button>
+        </div>
+        <div id="editBanner" class="edit-banner admin-hidden"></div>
+
+        <form id="adminPublishForm" class="admin-form">
+          <div class="admin-grid-2">
+            <input id="pubName" type="text" placeholder="Contractor or shop name *" required />
+            <select id="pubTrade" required></select>
+          </div>
+          <div class="admin-grid-2">
+            <input id="pubCity" type="text" placeholder="City / Locality *" required />
+            <input id="pubRate" type="text" placeholder="Visit charge (e.g., ₹450) *" required />
+          </div>
+          <div class="admin-grid-2">
+            <input id="pubExp" type="text" placeholder="Experience (e.g., 7 yrs) *" required />
+            <label style="display:flex;align-items:center;gap:0.6rem;padding:0.8rem 0.2rem;">
+              <input id="pubVerified" type="checkbox" checked style="width:auto;" />
+              <span>Mark as verified</span>
+            </label>
+          </div>
+          <textarea id="pubProjects" rows="3" placeholder="Past projects / works (optional) — separate with ; or new lines"></textarea>
+          <div id="imageUploadWrap">
+            <label for="pubImages">Project photos (optional, max 6 images, 5MB each). For edits, existing images are kept (re-upload not required).</label>
+            <input id="pubImages" type="file" accept="image/*" multiple />
+          </div>
+          <div class="admin-row">
+            <button id="publishSubmitBtn" type="submit" class="btn-primary">Add to Directory</button>
+            <span class="admin-muted" id="editModeNote"></span>
+          </div>
+        </form>
+        <p id="publishStatus" class="admin-status" aria-live="polite"></p>
+      </div>
+
+      <div class="admin-card">
+        <div class="admin-top" style="margin-bottom:0;">
+          <div>
+            <h2>Customer Requests (Leads)</h2>
+            <p class="admin-muted">View and update request status.</p>
+          </div>
+          <button id="refreshRequestsBtn" type="button" class="btn-secondary">Refresh</button>
+        </div>
+        <div id="requestsList" class="admin-list"></div>
+      </div>
+
+      <div class="admin-card">
+        <div class="admin-top" style="margin-bottom:0;">
+          <div>
+            <h2>Pending Provider Applications</h2>
+            <p class="admin-muted">Review provider registrations and approve/reject them before they appear publicly.</p>
+          </div>
+          <button id="refreshPendingBtn" type="button" class="btn-secondary">Refresh</button>
+        </div>
+        <div id="pendingProvidersList" class="admin-list"></div>
+      </div>
+
+      <div class="admin-card">
+        <div class="admin-top" style="margin-bottom:0;">
+          <div>
+            <h2>Published Contractors / Providers</h2>
+            <p class="admin-muted">Edit or delete listings directly.</p>
+          </div>
+          <button id="refreshContractorsBtn" type="button" class="btn-secondary">Refresh</button>
+        </div>
+        <div id="adminContractorsList" class="admin-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    window.CALLACREW_API_BASE_URL = window.CALLACREW_API_BASE_URL || "http://localhost:5000/api";
+  </script>
+  <script>
+    const API_BASE_URL = (window.CALLACREW_API_BASE_URL || "http://localhost:5000/api").replace(/\/$/, "");
+    const TOKEN_KEY = "callacrew_token";
+    const TRADES = ["Electrician","Plumber","Carpenter","Mechanic","AC & Appliance","Painter","Cleaning","Pest Control","Mason / Civil"];
+
+    const loginCard = document.getElementById("adminLoginCard");
+    const dashboard = document.getElementById("adminDashboard");
+    const loginForm = document.getElementById("adminLoginForm");
+    const loginStatus = document.getElementById("adminLoginStatus");
+    const userLabel = document.getElementById("adminUserLabel");
+    const logoutBtn = document.getElementById("adminLogoutBtn");
+
+    let allContractors = [];
+    let allRequests = [];
+    let editingContractorId = null;
+
+    function getToken() { return localStorage.getItem(TOKEN_KEY) || ""; }
+    function setToken(t) { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); }
+
+    async function api(path, options = {}) {
+      const headers = new Headers(options.headers || {});
+      const token = getToken();
+      if (token) headers.set("Authorization", `Bearer ${token}`);
+      const isForm = options.body instanceof FormData;
+      if (!isForm && options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+      let res;
+      try { res = await fetch(API_BASE_URL + path, { ...options, headers }); }
+      catch (_err) { throw new Error(`Cannot connect to API (${API_BASE_URL}). Make sure the backend server is running.`); }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+      return data;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+    }
+
+    function setLoggedOut() {
+      userLabel.textContent = "Not logged in";
+      logoutBtn.classList.add("admin-hidden");
+      loginCard.classList.remove("admin-hidden");
+      dashboard.classList.add("admin-hidden");
+    }
+
+    function setLoggedIn(user) {
+      userLabel.textContent = `Logged in as ${user.username || user.name || user.email || "admin"}`;
+      logoutBtn.classList.remove("admin-hidden");
+      loginCard.classList.add("admin-hidden");
+      dashboard.classList.remove("admin-hidden");
+    }
+
+    async function restoreAdminSession() {
+      const token = getToken();
+      if (!token) return setLoggedOut();
+      try {
+        const data = await api("/auth/me");
+        if (data.user && data.user.role === "admin") {
+          setLoggedIn(data.user);
+          await refreshAll();
+        } else {
+          loginStatus.textContent = "This account is not an admin director account.";
+          setLoggedOut();
+        }
+      } catch (_err) {
+        setToken("");
+        setLoggedOut();
+      }
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginStatus.textContent = "Logging in...";
+      document.getElementById("adminLoginBtn").disabled = true;
+      try {
+        const data = await api("/auth/admin-login", {
+          method: "POST",
+          body: JSON.stringify({
+            username: document.getElementById("adminUsername").value.trim(),
+            password: document.getElementById("adminPassword").value
+          })
+        });
+        setToken(data.token);
+        setLoggedIn(data.user);
+        loginStatus.textContent = "";
+        loginForm.reset();
+        await refreshAll();
+      } catch (err) {
+        loginStatus.textContent = err.message || "Login failed";
+      } finally {
+        document.getElementById("adminLoginBtn").disabled = false;
+      }
+    });
+
+    logoutBtn.addEventListener("click", () => {
+      setToken("");
+      setLoggedOut();
+      loginStatus.textContent = "Logged out.";
+    });
+
+    function populateTrades() {
+      const sel = document.getElementById("pubTrade");
+      sel.innerHTML = TRADES.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+    }
+
+    function validateImages(files) {
+      const list = Array.from(files || []);
+      if (list.length > 6) return "You can upload up to 6 images.";
+      for (const f of list) {
+        if (!f.type.startsWith("image/")) return `"${f.name}" is not an image file.`;
+        if (f.size > 5 * 1024 * 1024) return `"${f.name}" is larger than 5 MB.`;
+      }
+      return "";
+    }
+
+    function resetForm() {
+      editingContractorId = null;
+      document.getElementById("adminPublishForm").reset();
+      document.getElementById("pubVerified").checked = true;
+      document.getElementById("formTitle").textContent = "Publish Contractor";
+      document.getElementById("formSubtitle").textContent = "Add a new verified contractor to the public directory.";
+      document.getElementById("publishSubmitBtn").textContent = "Add to Directory";
+      document.getElementById("cancelEditBtn").classList.add("admin-hidden");
+      document.getElementById("editBanner").classList.add("admin-hidden");
+      document.getElementById("editBanner").textContent = "";
+      document.getElementById("editModeNote").textContent = "";
+      document.getElementById("pubImages").value = "";
+    }
+
+    function startEditContractor(id) {
+      const c = allContractors.find(x => x.id === id);
+      if (!c) return;
+      editingContractorId = id;
+      document.getElementById("pubName").value = c.name || "";
+      document.getElementById("pubTrade").value = c.trade || TRADES[0];
+      document.getElementById("pubCity").value = c.city || "";
+      document.getElementById("pubRate").value = c.rate || "";
+      document.getElementById("pubExp").value = c.experience || "";
+      document.getElementById("pubProjects").value = Array.isArray(c.projects) ? c.projects.join("\n") : (c.projects || "");
+      document.getElementById("pubVerified").checked = !!c.verified;
+      document.getElementById("pubImages").value = "";
+
+      document.getElementById("formTitle").textContent = "Edit Contractor";
+      document.getElementById("formSubtitle").textContent = "Update contractor details directly. Existing photos are kept unless you replace the listing workflow later.";
+      document.getElementById("publishSubmitBtn").textContent = "Save Changes";
+      document.getElementById("cancelEditBtn").classList.remove("admin-hidden");
+      document.getElementById("editBanner").classList.remove("admin-hidden");
+      document.getElementById("editBanner").textContent = `Editing: ${c.name} (${c.trade} • ${c.city})`;
+      document.getElementById("editModeNote").textContent = "Image upload is disabled while editing (existing images kept).";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.getElementById("cancelEditBtn").addEventListener("click", resetForm);
+
+    document.getElementById("adminPublishForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const status = document.getElementById("publishStatus");
+      const btn = document.getElementById("publishSubmitBtn");
+      const files = document.getElementById("pubImages").files;
+      const errMsg = validateImages(files);
+      if (errMsg) { status.textContent = errMsg; return; }
+
+      const payload = {
+        name: document.getElementById("pubName").value.trim(),
+        trade: document.getElementById("pubTrade").value,
+        city: document.getElementById("pubCity").value.trim(),
+        rate: document.getElementById("pubRate").value.trim(),
+        experience: document.getElementById("pubExp").value.trim(),
+        projects: document.getElementById("pubProjects").value.trim(),
+        verified: document.getElementById("pubVerified").checked
+      };
+
+      btn.disabled = true;
+      status.textContent = editingContractorId ? "Saving changes..." : "Publishing...";
+      try {
+        if (editingContractorId) {
+          await api(`/contractors/${encodeURIComponent(editingContractorId)}`, {
+            method: "PUT",
+            body: JSON.stringify(payload)
+          });
+          status.textContent = "Contractor updated successfully.";
+        } else {
+          const fd = new FormData();
+          Object.entries(payload).forEach(([k, v]) => { if (k !== "verified") fd.append(k, v); });
+          for (const f of Array.from(files || [])) fd.append("images", f);
+          await api("/contractors", { method: "POST", body: fd });
+          status.textContent = "Contractor published successfully.";
+        }
+        resetForm();
+        await loadContractors();
+      } catch (err) {
+        status.textContent = err.message || "Could not save contractor.";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    async function loadRequests() {
+      const el = document.getElementById("requestsList");
+      el.innerHTML = `<p class="admin-muted">Loading requests...</p>`;
+      try {
+        // Load bookings (plan-aligned). Fallback to legacy requests if needed.
+        let items = [];
+        try {
+          const b = await api("/bookings");
+          items = (b.bookings || []).map(x => ({
+            _id: x._id,
+            contractorName: x.providerName || x.serviceName || "Service Request",
+            trade: x.serviceCategory || "",
+            city: x.location || "",
+            customerName: x.customerName || "",
+            customerPhone: x.customerPhone || "",
+            customerEmail: x.customerEmail || "",
+            message: x.problemDescription || x.message || "",
+            status: x.status || "pending",
+            createdAt: x.createdAt,
+            _type: "booking"
+          }));
+        } catch (_e) {
+          const data = await api("/requests");
+          items = (data.requests || []).map(x => ({ ...x, _type: "request" }));
+        }
+        allRequests = items;
+        renderStats();
+        if (!allRequests.length) {
+          el.innerHTML = `<p class="admin-muted">No requests yet.</p>`;
+          return;
+        }
+        el.innerHTML = allRequests.map(r => `
+          <div class="admin-item">
+            <div class="admin-item-top">
+              <div>
+                <h3>${escapeHtml(r.contractorName || "Contractor")}</h3>
+                <div class="admin-meta">${escapeHtml(r.trade || "")} ${r.city ? "• " + escapeHtml(r.city) : ""}</div>
+              </div>
+              <span class="admin-badge ${escapeHtml(r.status || "new")}">${escapeHtml(r.status || "new")}</span>
+            </div>
+            <div class="admin-meta" style="margin-top:0.6rem;">
+              <div><strong>Customer:</strong> ${escapeHtml(r.customerName || "-")}</div>
+              <div><strong>Phone:</strong> ${escapeHtml(r.customerPhone || "-")}</div>
+              <div><strong>Email:</strong> ${escapeHtml(r.customerEmail || "-")}</div>
+              <div><strong>Message:</strong> ${escapeHtml(r.message || "-")}</div>
+              <div><strong>Time:</strong> ${r.createdAt ? escapeHtml(new Date(r.createdAt).toLocaleString()) : "-"}</div>
+            </div>
+            <div class="admin-row" style="margin-top:0.75rem;">
+              <label class="admin-muted" for="status-${escapeHtml(r._id)}" style="font-size:0.8rem;">Status:</label>
+              <select class="inline-select" id="status-${escapeHtml(r._id)}">
+                ${["pending","accepted","rejected","completed","cancelled","new","contacted","closed"].map(s => `<option value="${s}" ${r.status===s?"selected":""}>${s}</option>`).join("")}
+              </select>
+              <button class="btn-secondary btn-small" data-save-request="${escapeHtml(r._id)}" data-type="${escapeHtml(r._type||'booking')}">Save</button>
+            </div>
+          </div>
+        `).join("");
+
+        el.querySelectorAll("[data-save-request]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const id = btn.getAttribute("data-save-request");
+            const type = btn.getAttribute("data-type") || "booking";
+            const status = document.getElementById(`status-${id}`).value;
+            btn.disabled = true;
+            try {
+              const endpoint = type === "request" ? `/requests/${encodeURIComponent(id)}` : `/bookings/${encodeURIComponent(id)}`;
+              await api(endpoint, { method: "PATCH", body: JSON.stringify({ status }) });
+              await loadRequests();
+            } catch (err) {
+              alert(err.message || "Could not update request.");
+              btn.disabled = false;
+            }
+          });
+        });
+      } catch (err) {
+        el.innerHTML = `<p class="admin-muted">Could not load requests: ${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    async function loadPendingProviders() {
+      const el = document.getElementById("pendingProvidersList");
+      el.innerHTML = `<p class="admin-muted">Loading pending applications...</p>`;
+      try {
+        const data = await api("/providers?status=pending");
+        const items = data.providers || [];
+        if (!items.length) {
+          el.innerHTML = `<p class="admin-muted">No pending provider applications.</p>`;
+          return;
+        }
+        el.innerHTML = items.map(p => `
+          <div class="admin-item">
+            <div class="admin-item-top">
+              <div>
+                <h3>${escapeHtml(p.name || "Unnamed")} <span class="admin-badge">pending</span></h3>
+                <div class="admin-meta">${escapeHtml(p.category || p.trade || "")} • ${escapeHtml(p.location || p.city || "")} • ${escapeHtml(p.experience || "")}</div>
+                <div class="admin-meta">Phone: ${escapeHtml(p.phone || "-")} • Email: ${escapeHtml(p.email || "-")}</div>
+                <div class="admin-meta">Services: ${escapeHtml((p.servicesOffered||[]).join(", ") || "-")}</div>
+                <div class="admin-meta">Bio: ${escapeHtml(p.bio || "-")}</div>
+              </div>
+              <div class="admin-actions">
+                <button class="btn-secondary btn-small" data-verify-id="${escapeHtml(p.id)}" data-verify-status="approved">Approve</button>
+                <button class="btn-danger btn-small" data-verify-id="${escapeHtml(p.id)}" data-verify-status="rejected">Reject</button>
+              </div>
+            </div>
+          </div>
+        `).join("");
+
+        el.querySelectorAll("[data-verify-id]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const id = btn.getAttribute("data-verify-id");
+            const status = btn.getAttribute("data-verify-status");
+            btn.disabled = true;
+            try {
+              await api(`/providers/${encodeURIComponent(id)}/verification`, {
+                method: "PATCH",
+                body: JSON.stringify({ status })
+              });
+              await Promise.all([loadPendingProviders(), loadContractors()]);
+            } catch (err) {
+              alert(err.message || "Could not update verification.");
+              btn.disabled = false;
+            }
+          });
+        });
+      } catch (err) {
+        el.innerHTML = `<p class="admin-muted">Could not load pending applications: ${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    async function loadContractors() {
+      const el = document.getElementById("adminContractorsList");
+      el.innerHTML = `<p class="admin-muted">Loading contractors...</p>`;
+      try {
+        const data = await api("/providers?status=all");
+        allContractors = data.providers || data.contractors || [];
+        renderStats();
+        if (!allContractors.length) {
+          el.innerHTML = `<p class="admin-muted">No contractors published yet.</p>`;
+          return;
+        }
+        el.innerHTML = allContractors.map(c => `
+          <div class="admin-item">
+            <div class="admin-item-top">
+              <div>
+                <h3>${escapeHtml(c.name || "Unnamed")} ${c.verified ? '<span class="admin-badge">verified</span>' : '<span class="admin-badge">'+escapeHtml(c.verificationStatus||"pending")+'</span>'}</h3>
+                <div class="admin-meta">${escapeHtml(c.trade || "")} • ${escapeHtml(c.city || "")} • ${escapeHtml(c.rate || "")} • ${escapeHtml(c.experience || "")}</div>
+                <div class="admin-meta">Images: ${(c.project_images || []).length} • Projects: ${(c.projects || []).length}</div>
+              </div>
+              <div class="admin-actions">
+                <button class="btn-secondary btn-small" data-edit-id="${escapeHtml(c.id)}">Edit</button>
+                <button class="btn-danger btn-small" data-delete-id="${escapeHtml(c.id)}" data-delete-name="${escapeHtml(c.name || "this contractor")}">Delete</button>
+              </div>
+            </div>
+          </div>
+        `).join("");
+
+        el.querySelectorAll("[data-edit-id]").forEach(btn => {
+          btn.addEventListener("click", () => startEditContractor(btn.getAttribute("data-edit-id")));
+        });
+
+        el.querySelectorAll("[data-delete-id]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const id = btn.getAttribute("data-delete-id");
+            const name = btn.getAttribute("data-delete-name");
+            if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+            btn.disabled = true;
+            try {
+              await api(`/contractors/${encodeURIComponent(id)}`, { method: "DELETE" });
+              if (editingContractorId === id) resetForm();
+              await loadContractors();
+            } catch (err) {
+              alert(err.message || "Could not delete contractor.");
+              btn.disabled = false;
+            }
+          });
+        });
+      } catch (err) {
+        el.innerHTML = `<p class="admin-muted">Could not load contractors: ${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    function renderStats() {
+      document.getElementById("statContractors").textContent = String(allContractors.length);
+      document.getElementById("statRequests").textContent = String(allRequests.length);
+      document.getElementById("statNew").textContent = String(allRequests.filter(r => ["new","pending"].includes(r.status)).length);
+      document.getElementById("statClosed").textContent = String(allRequests.filter(r => ["closed","completed","cancelled","rejected"].includes(r.status)).length);
+    }
+
+    async function refreshAll() {
+      await Promise.all([loadRequests(), loadContractors(), loadPendingProviders()]);
+    }
+
+    document.getElementById("refreshRequestsBtn").addEventListener("click", loadRequests);
+    document.getElementById("refreshContractorsBtn").addEventListener("click", loadContractors);
+    document.getElementById("refreshPendingBtn").addEventListener("click", loadPendingProviders);
+    document.getElementById("refreshAllBtn").addEventListener("click", refreshAll);
+
+    populateTrades();
+    resetForm();
+    restoreAdminSession();
+  </script>
+</body>
+</html>

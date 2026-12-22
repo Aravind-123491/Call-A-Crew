@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CallACrew | Join as a Service Professional</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .portal-wrap{max-width:980px;margin:2rem auto;padding:0 1.25rem 3rem}
+    .portal-card{background:var(--surface-card);border:1px solid var(--border);border-radius:20px;padding:1.6rem;box-shadow:var(--shadow);margin-bottom:1.25rem}
+    .portal-card h1,.portal-card h2{font-family:"Fraunces",Georgia,serif;margin:0 0 .35rem}
+    .portal-grid{display:grid;grid-template-columns:1fr 1fr;gap:.85rem;margin-top:1rem}
+    .portal-grid input,.portal-grid select,.portal-grid textarea{width:100%;padding:.82rem .95rem;border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:12px;font:inherit}
+    .span-full{grid-column:1/-1}
+    .muted{color:var(--muted)}
+    .status{margin-top:.75rem;font-weight:600;color:var(--brand);min-height:1.2em}
+    .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-top:1rem}
+    .step{background:var(--surface-soft);border:1px solid var(--border);border-radius:14px;padding:.9rem}
+    .step strong{display:block;margin-bottom:.2rem}
+    .top-links{display:flex;justify-content:space-between;gap:1rem;align-items:center;margin-bottom:1rem;flex-wrap:wrap}
+    .top-links a{color:var(--brand);font-weight:600;text-decoration:none}
+    @media (max-width:800px){.portal-grid,.steps{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="bg-canvas" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <main class="portal-wrap">
+    <div class="top-links">
+      <a href="index.html">&larr; Back to CallACrew</a>
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+        <a href="provider-dashboard.html">Provider Login / Dashboard</a>
+        <a href="admin.html">Director Admin</a>
+      </div>
+    </div>
+
+    <section class="portal-card">
+      <span class="tag">Service Provider Portal</span>
+      <h1>Join CallACrew as a Professional</h1>
+      <p class="muted">Register your service profile. After admin verification, your profile becomes visible to customers for bookings.</p>
+      <div class="steps">
+        <div class="step"><strong>1. Register</strong><span class="muted">Submit your details</span></div>
+        <div class="step"><strong>2. Verification</strong><span class="muted">Admin reviews profile</span></div>
+        <div class="step"><strong>3. Go Live</strong><span class="muted">Customers can find you</span></div>
+        <div class="step"><strong>4. Get Jobs</strong><span class="muted">Accept bookings & earn</span></div>
+      </div>
+    </section>
+
+    <section class="portal-card">
+      <h2>Provider Registration</h2>
+      <p class="muted">Fill in the details below. Fields marked * are required.</p>
+      <form id="providerRegForm" class="portal-grid">
+        <input id="name" placeholder="Full name / business name *" required />
+        <select id="category" required></select>
+        <input id="phone" placeholder="Phone number *" required />
+        <input id="email" type="email" placeholder="Email (for login, optional)" />
+        <input id="location" placeholder="City / locality *" required />
+        <input id="serviceArea" placeholder="Service area (optional)" />
+        <input id="experience" placeholder="Experience (e.g., 5 years) *" required />
+        <input id="basePrice" placeholder="Base/visit price (e.g., ₹300)" />
+        <input id="password" type="password" minlength="6" placeholder="Password (optional, for provider login)" />
+        <textarea id="servicesOffered" class="span-full" rows="2" placeholder="Services offered (comma/newline separated)"></textarea>
+        <textarea id="bio" class="span-full" rows="2" placeholder="Short bio / about your work (optional)"></textarea>
+        <textarea id="projects" class="span-full" rows="3" placeholder="Past projects/works (optional, separate by ; or new line)"></textarea>
+        <div class="span-full">
+          <label for="images" class="muted" style="display:block;margin-bottom:.4rem;font-weight:600;">Work photos (optional, max 6)</label>
+          <input id="images" type="file" accept="image/*" multiple />
+        </div>
+        <button id="submitBtn" type="submit" class="btn-primary span-full">Submit for Verification</button>
+      </form>
+      <p id="status" class="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script>
+    window.CALLACREW_API_BASE_URL = window.CALLACREW_API_BASE_URL || "http://localhost:5000/api";
+    const API = window.CALLACREW_API_BASE_URL.replace(/\/$/, "");
+    const TRADES = ["Electrician","Plumber","Carpenter","Mechanic","AC & Appliance","Painter","Cleaning","Pest Control","Mason / Civil","Appliance Repair"];
+    const form = document.getElementById('providerRegForm');
+    const statusEl = document.getElementById('status');
+    document.getElementById('category').innerHTML = TRADES.map(t => `<option value="${t}">${t}</option>`).join('');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      statusEl.textContent = 'Submitting registration...';
+      const files = Array.from(document.getElementById('images').files || []);
+      if (files.length > 6) { statusEl.textContent = 'You can upload up to 6 images.'; return; }
+      for (const f of files) {
+        if (!f.type.startsWith('image/')) { statusEl.textContent = `"${f.name}" is not an image file.`; return; }
+        if (f.size > 5 * 1024 * 1024) { statusEl.textContent = `"${f.name}" is larger than 5MB.`; return; }
+      }
+      document.getElementById('submitBtn').disabled = true;
+      try {
+        const fd = new FormData();
+        ['name','category','phone','email','location','serviceArea','experience','basePrice','password','servicesOffered','bio','projects'].forEach(id => fd.append(id, document.getElementById(id).value.trim()));
+        for (const f of files) fd.append('images', f);
+        const res = await fetch(`${API}/providers/register`, { method:'POST', body: fd });
+        const data = await res.json().catch(()=>({}));
+        if (!res.ok) throw new Error(data.error || 'Registration failed');
+        statusEl.textContent = data.message || 'Registration submitted. Await admin verification.';
+        form.reset();
+      } catch (err) {
+        statusEl.textContent = err.message || 'Could not submit registration.';
+      } finally {
+        document.getElementById('submitBtn').disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

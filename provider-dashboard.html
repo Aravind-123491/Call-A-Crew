@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CallACrew | Provider Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .wrap{max-width:1000px;margin:2rem auto;padding:0 1.25rem 3rem}
+    .card{background:var(--surface-card);border:1px solid var(--border);border-radius:20px;padding:1.5rem;box-shadow:var(--shadow);margin-bottom:1.25rem}
+    h1,h2{font-family:"Fraunces",Georgia,serif;margin:0 0 .35rem}
+    .muted{color:var(--muted)} .status{min-height:1.2em;color:var(--brand);font-weight:600;margin-top:.75rem}
+    .form{display:grid;gap:.75rem;margin-top:1rem}
+    .form input{width:100%;padding:.8rem .9rem;border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:12px;font:inherit}
+    .row{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;justify-content:space-between}
+    .list{display:grid;gap:.75rem;margin-top:1rem}
+    .item{background:var(--surface-soft);border:1px solid var(--border);border-radius:14px;padding:.9rem 1rem}
+    .meta{color:var(--muted);font-size:.84rem;margin-top:.25rem;line-height:1.5}
+    .badge{display:inline-block;padding:.25rem .6rem;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-size:.72rem;font-weight:700;color:var(--brand)}
+    .actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem}
+    .hidden{display:none!important}
+    a.link{color:var(--brand);font-weight:600;text-decoration:none}
+  </style>
+</head>
+<body>
+  <div class="bg-canvas" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <main class="wrap">
+    <div class="row" style="margin-bottom:1rem;">
+      <a class="link" href="index.html">&larr; Back to CallACrew</a>
+      <div class="row">
+        <span id="who" class="muted">Not logged in</span>
+        <button id="logoutBtn" class="btn-ghost hidden" type="button">Log Out</button>
+      </div>
+    </div>
+
+    <section id="loginCard" class="card">
+      <span class="tag">Provider Portal</span>
+      <h1>Provider Dashboard</h1>
+      <p class="muted">Log in to view your verification status and booking requests. New here? <a class="link" href="provider.html">Register as a provider</a>.</p>
+      <form id="loginForm" class="form">
+        <input id="email" type="email" placeholder="Email" required />
+        <input id="password" type="password" placeholder="Password" required />
+        <button id="loginBtn" class="btn-primary" type="submit">Log In</button>
+      </form>
+      <p id="loginStatus" class="status"></p>
+    </section>
+
+    <section id="dash" class="hidden">
+      <div class="card">
+        <span class="tag">My Profile</span>
+        <h2 id="pName">Provider</h2>
+        <p id="pMeta" class="muted"></p>
+        <p id="pVerify" class="status"></p>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div>
+            <h2>Booking Requests</h2>
+            <p class="muted">Requests assigned to you. Accept/reject/complete them here.</p>
+          </div>
+          <button id="refreshBtn" class="btn-secondary" type="button">Refresh</button>
+        </div>
+        <div id="bookings" class="list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    window.CALLACREW_API_BASE_URL = window.CALLACREW_API_BASE_URL || "http://localhost:5000/api";
+    const API = window.CALLACREW_API_BASE_URL.replace(/\/$/, "");
+    const TOKEN_KEY = "callacrew_provider_token";
+    let me = null;
+
+    const loginCard = document.getElementById('loginCard');
+    const dash = document.getElementById('dash');
+    const who = document.getElementById('who');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const loginStatus = document.getElementById('loginStatus');
+
+    function getToken(){ return localStorage.getItem(TOKEN_KEY) || ""; }
+    function setToken(t){ if(t) localStorage.setItem(TOKEN_KEY,t); else localStorage.removeItem(TOKEN_KEY); }
+    function esc(s){ return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+
+    async function api(path, opts={}){
+      const headers = new Headers(opts.headers||{});
+      const token = getToken();
+      if(token) headers.set("Authorization","Bearer "+token);
+      if(opts.body && !(opts.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type","application/json");
+      let res;
+      try { res = await fetch(API+path,{...opts,headers}); } catch { throw new Error(`Cannot connect to API (${API}). Make sure backend is running.`); }
+      const data = await res.json().catch(()=>({}));
+      if(!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+      return data;
+    }
+
+    function showLoggedOut(){
+      me = null;
+      who.textContent = "Not logged in";
+      logoutBtn.classList.add('hidden');
+      loginCard.classList.remove('hidden');
+      dash.classList.add('hidden');
+    }
+    function showLoggedIn(provider){
+      me = provider;
+      who.textContent = provider.name || provider.email;
+      logoutBtn.classList.remove('hidden');
+      loginCard.classList.add('hidden');
+      dash.classList.remove('hidden');
+      document.getElementById('pName').textContent = provider.name || "Provider";
+      document.getElementById('pMeta').textContent = `${provider.category || provider.trade || ""} • ${provider.location || provider.city || ""} • ${provider.phone || ""}`;
+      const vs = provider.verificationStatus || (provider.verified ? "approved" : "pending");
+      document.getElementById('pVerify').textContent = `Verification status: ${vs}${vs !== 'approved' ? " (you will appear to customers after admin approval)" : ""}`;
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      loginStatus.textContent = "Logging in...";
+      try {
+        const data = await api('/providers/login', { method:'POST', body: JSON.stringify({
+          email: document.getElementById('email').value.trim(),
+          password: document.getElementById('password').value
+        })});
+        setToken(data.token);
+        showLoggedIn(data.provider);
+        loginStatus.textContent = "";
+        await loadBookings();
+      } catch(err) {
+        loginStatus.textContent = err.message;
+      }
+    });
+
+    logoutBtn.addEventListener('click', ()=>{ setToken(""); showLoggedOut(); });
+
+    async function loadBookings(){
+      const el = document.getElementById('bookings');
+      el.innerHTML = `<p class="muted">Loading bookings...</p>`;
+      try {
+        const data = await api('/bookings/provider');
+        const items = data.bookings || [];
+        if(!items.length){ el.innerHTML = `<p class="muted">No booking requests yet.</p>`; return; }
+        el.innerHTML = items.map(b => `
+          <div class="item">
+            <div class="row">
+              <div>
+                <strong>${esc(b.customerName || "Customer")}</strong>
+                <div class="meta">${esc(b.serviceCategory || "")} • ${esc(b.location || "")}</div>
+              </div>
+              <span class="badge">${esc(b.status || "pending")}</span>
+            </div>
+            <div class="meta" style="margin-top:.6rem;">
+              <div><strong>Phone:</strong> ${esc(b.customerPhone || "-")}</div>
+              <div><strong>Email:</strong> ${esc(b.customerEmail || "-")}</div>
+              <div><strong>Problem:</strong> ${esc(b.problemDescription || "-")}</div>
+              <div><strong>Date/Time:</strong> ${esc(b.bookingDate || "-")} ${esc(b.bookingTime || "")}</div>
+            </div>
+            <div class="actions">
+              <button class="btn-secondary btn-small" data-id="${esc(b._id)}" data-status="accepted">Accept</button>
+              <button class="btn-ghost btn-small" data-id="${esc(b._id)}" data-status="rejected">Reject</button>
+              <button class="btn-primary btn-small" data-id="${esc(b._id)}" data-status="completed">Mark Completed</button>
+            </div>
+          </div>`).join("");
+
+        el.querySelectorAll('[data-id][data-status]').forEach(btn=>{
+          btn.addEventListener('click', async ()=>{
+            btn.disabled = true;
+            try {
+              await api(`/bookings/${encodeURIComponent(btn.dataset.id)}`, { method:'PATCH', body: JSON.stringify({ status: btn.dataset.status }) });
+              await loadBookings();
+            } catch(err){ alert(err.message); btn.disabled=false; }
+          });
+        });
+      } catch(err) {
+        el.innerHTML = `<p class="muted">Could not load bookings: ${esc(err.message)}</p>`;
+      }
+    }
+
+    document.getElementById('refreshBtn').addEventListener('click', loadBookings);
+
+    // If token exists, we can't fetch provider profile without a /me endpoint for providers;
+    // keep session simple: ask to log in again if no in-memory user.
+    showLoggedOut();
+  </script>
+</body>
+</html>
